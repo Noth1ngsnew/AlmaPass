@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Auth } from '../core/auth';
 import { I18n, TPipe } from '../core/i18n';
 import { Lang } from '../core/models';
@@ -64,6 +65,7 @@ import { Lang } from '../core/models';
 
           <button class="btn" type="submit" [disabled]="busy()">{{ 'profile.save' | t }}</button>
         </form>
+        <button type="button" class="btn btn--ghost profile__logout" (click)="logout()">{{ 'nav.logout' | t }}</button>
       } @else {
         <p class="state">{{ 'common.loading' | t }}</p>
       }
@@ -72,6 +74,7 @@ import { Lang } from '../core/models';
 })
 export class Profile {
   protected auth = inject(Auth);
+  private router = inject(Router);
   private i18n = inject(I18n);
 
   protected firstName = '';
@@ -110,6 +113,11 @@ export class Profile {
       this.wallet = user.wallet_address;
       this.language = user.language;
     });
+  }
+
+  protected logout(): void {
+    this.auth.logout();
+    this.router.navigateByUrl('/');
   }
 
   protected save(): void {

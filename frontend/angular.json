@@ -51,6 +51,12 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource/unbounded/500.css",
+              "node_modules/@fontsource/unbounded/700.css",
+              "node_modules/@fontsource/golos-text/400.css",
+              "node_modules/@fontsource/golos-text/500.css",
+              "node_modules/@fontsource/golos-text/600.css",
+              "node_modules/@fontsource/ibm-plex-mono/500.css",
               "src/styles.css"
             ],
             "allowedCommonJsDependencies": [

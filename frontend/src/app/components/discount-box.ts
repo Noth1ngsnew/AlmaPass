@@ -6,43 +6,47 @@ import { EventsApi } from '../core/events-api';
 import { I18n, TPipe } from '../core/i18n';
 import { EventItem, LoyaltyInfo } from '../core/models';
 
-/** Блок «Скидка для владельцев NFT» на странице платного события. */
+/** Цена платного события и скидка владельца NFT: предпросмотр, получение кода, сам код. */
 @Component({
   selector: 'app-discount-box',
   imports: [RouterLink, TPipe],
+  host: { class: 'discount' },
   template: `
     @let item = event();
-    <div class="discount">
-      <strong class="discount__title">{{ 'discount.title' | t }}</strong>
+    <p class="pass__price">
+      @if (shownPercent()) {
+        <span class="now">{{ money(finalPrice(shownPercent())) }} ₸</span>
+        <s>{{ money(item.price) }} ₸</s>
+      } @else {
+        <span class="now">{{ money(item.price) }} ₸</span>
+      }
+    </p>
 
+    @if (offered()) {
       @if (code(); as current) {
-        <span class="discount__label">{{ 'discount.yourCode' | t }}</span>
-        <div class="discount__code" [class.is-used]="current.status === 'used'">{{ current.code }}</div>
-        <span class="tag" [class.tag--fail]="current.status === 'used'">
-          −{{ current.discount_percent }}% · {{ (current.status === 'used' ? 'discount.used' : 'discount.active') | t }}
-        </span>
-        <p>{{ 'discount.price' | t: { final: money(finalPrice(current.discount_percent)), price: money(item.price) } }}</p>
-        <p class="muted">{{ 'discount.show' | t }}</p>
+        <p class="pass__level">{{ 'discount.title' | t }}: −{{ current.discount_percent }}%</p>
+        <div class="code" [class.is-used]="current.status === 'used'">
+          <b>{{ current.code }}</b>
+          <span>{{ (current.status === 'used' ? 'discount.used' : 'discount.active') | t }}</span>
+        </div>
+        <p class="pass__hint">{{ 'discount.show' | t }}</p>
       } @else if (loyalty(); as data) {
         @if (!auth.isLoggedIn()) {
-          <p>{{ 'discount.guest' | t: { percent: maxPercent() } }}</p>
-          <a class="link" routerLink="/login">{{ 'nav.login' | t }} →</a>
+          <p class="pass__hint">{{ 'discount.guest' | t: { percent: maxPercent() } }}</p>
+          <a class="link" routerLink="/login">{{ 'nav.login' | t }}</a>
         } @else if (myPercent()) {
-          <p>{{ 'discount.eligible' | t: { level: data.current_level!.name, percent: myPercent() } }}</p>
-          <p class="discount__price">
-            {{ 'discount.price' | t: { final: money(finalPrice(myPercent())), price: money(item.price) } }}
-          </p>
-          <button type="button" class="btn btn--block" [disabled]="busy()" (click)="getCode()">{{ 'discount.get' | t }}</button>
+          <p class="pass__level">{{ 'discount.eligible' | t: { level: data.current_level!.name, percent: myPercent() } }}</p>
+          <button type="button" class="btn btn--violet btn--block" [disabled]="busy()" (click)="getCode()">{{ 'discount.get' | t }}</button>
         } @else if (firstDiscount(); as target) {
-          <p>{{ 'discount.locked' | t: { count: target.min_nfts - (data.nft_count ?? 0), percent: target.discount_percent } }}</p>
-          <a class="link" routerLink="/visits">{{ 'discount.levelsLink' | t }} →</a>
+          <p class="pass__hint">{{ 'discount.locked' | t: { count: target.min_nfts - (data.nft_count ?? 0), percent: target.discount_percent } }}</p>
+          <a class="link" routerLink="/visits">{{ 'discount.levelsLink' | t }}</a>
         }
       }
+    }
 
-      @if (errorKey(); as key) {
-        <p class="form-error" role="alert">{{ key | t }}</p>
-      }
-    </div>
+    @if (errorKey(); as key) {
+      <p class="form-error" role="alert">{{ key | t }}</p>
+    }
   `,
 })
 export class DiscountBox {
@@ -57,7 +61,15 @@ export class DiscountBox {
   protected readonly busy = signal(false);
   protected readonly errorKey = signal('');
 
+  protected readonly ended = computed(() => new Date(this.event().end_at).getTime() < Date.now());
+  /** Скидка показывается, если организатор её даёт и событие не прошло (или код уже выдан) */
+  protected readonly offered = computed(() => !!this.code() || (this.event().nft_discount && !this.ended()));
   protected readonly myPercent = computed(() => this.loyalty()?.current_level?.discount_percent ?? 0);
+  protected readonly shownPercent = computed(() => {
+    const current = this.code();
+    if (current) return current.discount_percent;
+    return this.offered() && this.auth.isLoggedIn() ? this.myPercent() : 0;
+  });
   protected readonly firstDiscount = computed(() => this.loyalty()?.levels.find((level) => level.discount_percent > 0));
   protected readonly maxPercent = computed(() => Math.max(0, ...(this.loyalty()?.levels ?? []).map((l) => l.discount_percent)));
 

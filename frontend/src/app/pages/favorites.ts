@@ -17,7 +17,7 @@ import { EventItem } from '../core/models';
       } @else if (!events().length) {
         <p class="state">{{ 'favorites.empty' | t }}</p>
       } @else {
-        <div class="grid">
+        <div class="tickets">
           @for (event of events(); track event.id) {
             <app-event-card [event]="event" (changed)="onChanged(event, $event)" />
           }

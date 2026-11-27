@@ -2,26 +2,23 @@ import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DiscountBox } from '../components/discount-box';
 import { FavoriteToggle } from '../components/favorite-toggle';
+import { Stamp } from '../components/stamp';
 import { Auth } from '../core/auth';
 import { EventsApi } from '../core/events-api';
 import { EventDatePipe, I18n, TPipe } from '../core/i18n';
 import { EventItem } from '../core/models';
+import { stampFor } from '../core/stamp';
 
 @Component({
   selector: 'app-event-detail',
-  imports: [RouterLink, TPipe, EventDatePipe, FavoriteToggle, DiscountBox],
+  imports: [RouterLink, TPipe, EventDatePipe, FavoriteToggle, DiscountBox, Stamp],
   template: `
     <div class="container detail">
-      <a routerLink="/" class="back">← {{ 'event.back' | t }}</a>
+      <a routerLink="/" class="back">{{ 'event.back' | t }}</a>
 
       @if (event(); as item) {
         <div class="detail__grid">
-          <div>
-            <div class="detail__media">
-              @if (item.image_url) {
-                <img [src]="item.image_url" [alt]="item.title" (error)="hide($event)" />
-              }
-            </div>
+          <div class="detail__main">
             <div class="detail__tags">
               <span class="tag">{{ item.category.name }}</span>
               @if (item.status !== 'published') {
@@ -29,12 +26,8 @@ import { EventItem } from '../core/models';
               }
             </div>
             <h1 class="detail__title">{{ item.title }}</h1>
-            <h2 class="section-title">{{ 'event.about' | t }}</h2>
-            <p class="detail__text">{{ item.description }}</p>
-          </div>
 
-          <aside class="panel">
-            <dl class="facts">
+            <dl class="detail__facts">
               <div>
                 <dt>{{ 'event.when' | t }}</dt>
                 <dd>{{ item.start_at | eventDate }} – {{ item.end_at | eventDate: 'time' }}</dd>
@@ -42,10 +35,6 @@ import { EventItem } from '../core/models';
               <div>
                 <dt>{{ 'event.where' | t }}</dt>
                 <dd>{{ item.venue.name }}<small>{{ item.venue.address }}</small></dd>
-              </div>
-              <div>
-                <dt>{{ 'event.price' | t }}</dt>
-                <dd>{{ price(item) || ('event.free' | t) }}</dd>
               </div>
               <div>
                 <dt>{{ 'event.organizer' | t }}</dt>
@@ -58,28 +47,55 @@ import { EventItem } from '../core/models';
               </div>
             </dl>
 
-            <app-favorite-toggle [event]="item" />
-            @if (item.source_url) {
-              <a class="btn btn--block" [href]="item.source_url" target="_blank" rel="noopener">{{ 'event.tickets' | t }}</a>
+            <div class="detail__media">
+              <!-- Горы Заилийского Алатау — видны, пока фото не загрузилось или если его нет -->
+              <svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <rect width="800" height="400" fill="#2a2d4a" />
+                <path d="M0 260 L120 150 L190 205 L300 90 L380 170 L460 110 L560 200 L640 140 L800 230 V400 H0Z" fill="#454a70" />
+                <path d="M300 90 L330 122 L310 118 L290 130 L276 115Z M460 110 L486 136 L468 132 L452 142 L440 128Z" fill="#e9ecf5" />
+                <path d="M0 320 L160 250 L300 300 L470 240 L620 300 L800 260 V400 H0Z" fill="#1a1c33" />
+                <circle cx="640" cy="90" r="34" fill="#cdc3ec" opacity="0.8" />
+              </svg>
+              @if (item.image_url) {
+                <img [src]="item.image_url" [alt]="'event.photo' | t" (load)="shown($event)" (error)="hide($event)" />
+              }
+            </div>
+            @if (item.description) {
+              <p class="detail__text">{{ item.description }}</p>
             }
+          </div>
 
-            @if (canManage(item)) {
-              <a class="btn btn--ghost btn--block" [routerLink]="['/events', item.id, 'qr']">{{ 'qr.open' | t }}</a>
-            }
+          <aside class="pass">
+            <div class="pass__top">
+              @if (isFree(item)) {
+                <p class="pass__price"><span class="now">{{ 'event.free' | t }}</span></p>
+              } @else {
+                <app-discount-box [event]="item" />
+              }
+              @if (item.source_url) {
+                <a class="btn btn--ghost btn--block" [href]="item.source_url" target="_blank" rel="noopener">{{ 'event.tickets' | t }}</a>
+              }
+              @if (canManage(item)) {
+                <a class="btn btn--block" [routerLink]="['/events', item.id, 'qr']">{{ 'qr.open' | t }}</a>
+              }
+              <app-favorite-toggle [event]="item" />
+            </div>
 
-            @if (item.my_discount || (item.nft_discount && price(item) && !hasEnded(item))) {
-              <app-discount-box [event]="item" />
-            }
+            <div class="pass__tear" aria-hidden="true"></div>
 
-            <div class="nft">
-              <div class="nft__badge" aria-hidden="true">NFT</div>
+            <div class="pass__bottom">
+              <app-stamp [data]="stamp(item)" [ghost]="!item.is_visited" />
               <div>
-                <strong>{{ 'event.nftTitle' | t }}</strong>
                 @if (item.is_visited) {
-                  <p class="nft__done">✓ {{ 'event.visited' | t }}</p>
+                  <h3>{{ 'event.visited' | t }}</h3>
+                  <p>{{ 'event.haveStamp' | t }}</p>
+                  <a class="link" routerLink="/visits">{{ 'catalog.openPassport' | t }}</a>
                 } @else {
-                  <p>{{ 'event.nftText' | t }}</p>
-                  <a class="nft__link" routerLink="/scan">{{ 'event.scanCta' | t }} →</a>
+                  <h3>{{ 'event.getStamp' | t }}</h3>
+                  <p>{{ 'event.getStampText' | t: { date: (item.start_at | eventDate: 'day') } }}</p>
+                  @if (!hasEnded(item)) {
+                    <a class="link" routerLink="/scan">{{ 'event.scanCta' | t }}</a>
+                  }
                 }
               </div>
             </div>
@@ -119,7 +135,11 @@ export class EventDetail {
     });
   }
 
-  /** Если картинка не загрузилась, остаётся фоновый градиент. */
+  /** Если фото не загрузилось, видны горы-заглушка. */
+  protected shown(event: Event): void {
+    (event.target as HTMLElement).classList.add('is-loaded');
+  }
+
   protected hide(event: Event): void {
     (event.target as HTMLElement).hidden = true;
   }
@@ -134,8 +154,11 @@ export class EventDetail {
     return new Date(item.end_at).getTime() < Date.now();
   }
 
-  protected price(item: EventItem): string {
-    const value = Number(item.price);
-    return value ? `${value.toLocaleString('ru-RU')} ₸` : '';
+  protected isFree(item: EventItem): boolean {
+    return Number(item.price) === 0;
+  }
+
+  protected stamp(item: EventItem) {
+    return stampFor(item);
   }
 }

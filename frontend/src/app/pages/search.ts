@@ -39,7 +39,7 @@ import { SearchResult } from '../core/models';
           @if (res.events.length) {
             <section class="results">
               <h2 class="results__title">{{ 'search.events' | t }} <span>{{ res.events.length }}</span></h2>
-              <div class="grid">
+              <div class="tickets">
                 @for (event of res.events; track event.id) {
                   <app-event-card [event]="event" />
                 }

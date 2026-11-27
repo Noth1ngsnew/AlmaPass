@@ -1,23 +1,25 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Stamp } from '../components/stamp';
 import { Auth } from '../core/auth';
 import { EventsApi } from '../core/events-api';
 import { EventDatePipe, TPipe } from '../core/i18n';
 import { Visit } from '../core/models';
+import { stampFor } from '../core/stamp';
 
 @Component({
   selector: 'app-checkin',
-  imports: [RouterLink, TPipe, EventDatePipe],
+  imports: [RouterLink, TPipe, EventDatePipe, Stamp],
   template: `
     <div class="container notice">
       @if (visit(); as item) {
         <div class="panel notice__card">
-          <div class="notice__icon notice__icon--ok" aria-hidden="true">✓</div>
+          <app-stamp class="notice__stamp" [class.stamp--land]="!item.already_checked_in" [data]="stampOf(item)" />
           <h1>{{ (item.already_checked_in ? 'checkin.againTitle' : 'checkin.successTitle') | t }}</h1>
           <p class="notice__event">
             <a [routerLink]="['/events', item.event.id]">{{ item.event.title }}</a>
-            <small>{{ item.event.venue.name }} · {{ item.event.start_at | eventDate }}</small>
+            <small>{{ item.event.venue.name }}, {{ item.event.start_at | eventDate }}</small>
           </p>
           <p class="muted">
             @switch (item.nft_reward?.status) {
@@ -72,5 +74,9 @@ export class Checkin {
       });
       onCleanup(() => sub.unsubscribe());
     });
+  }
+
+  protected stampOf(visit: Visit) {
+    return stampFor(visit.event);
   }
 }

@@ -44,7 +44,7 @@ import { DiscountCode, EventItem, Organizer } from '../core/models';
             <h1 class="page__title">{{ 'org.title' | t }}</h1>
             @if (organizer(); as org) {
               <p class="muted">
-                {{ org.name }} ·
+                {{ org.name }}
                 @if (org.is_verified) {
                   <span class="verified">✓ {{ 'org.verified' | t }}</span>
                 } @else {
@@ -86,7 +86,7 @@ import { DiscountCode, EventItem, Organizer } from '../core/models';
           </div>
           @if (redeemed(); as item) {
             <div class="form-ok redeem__result" role="status">
-              <strong>✓ {{ 'redeem.ok' | t }} · <span class="mono">{{ item.code }}</span></strong>
+              <strong>✓ {{ 'redeem.ok' | t }}: <span class="mono">{{ item.code }}</span></strong>
               <span>{{ 'redeem.details' | t: { user: item.username, event: item.event.title } }}</span>
               <span>{{ 'redeem.price' | t: { percent: item.discount_percent, final: money(item.final_price), price: money(item.event.price) } }}</span>
             </div>
@@ -110,7 +110,7 @@ import { DiscountCode, EventItem, Organizer } from '../core/models';
                 <span class="row__main">
                   <strong><a [routerLink]="['/events', event.id]">{{ event.title }}</a></strong>
                   <small>
-                    {{ event.start_at | eventDate }} · {{ event.venue.name }} ·
+                    {{ event.start_at | eventDate }}, {{ event.venue.name }}.
                     {{ 'org.visits' | t: { count: event.visits_count ?? 0 } }}
                   </small>
                 </span>
