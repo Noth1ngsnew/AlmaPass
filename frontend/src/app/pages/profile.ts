@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Auth } from '../core/auth';
 import { I18n, TPipe } from '../core/i18n';
-import { Lang } from '../core/models';
 
 @Component({
   selector: 'app-profile',
@@ -49,7 +48,7 @@ import { Lang } from '../core/models';
 
           <label class="field">
             <span>{{ 'profile.language' | t }}</span>
-            <select name="language" [(ngModel)]="language">
+            <select name="language" [ngModel]="i18n.lang()" (ngModelChange)="auth.setLanguage($event)">
               <option value="en">English</option>
               <option value="ru">Русский</option>
               <option value="kk">Қазақша</option>
@@ -75,12 +74,12 @@ import { Lang } from '../core/models';
 export class Profile {
   protected auth = inject(Auth);
   private router = inject(Router);
-  private i18n = inject(I18n);
+  protected i18n = inject(I18n);
 
   protected firstName = '';
   protected lastName = '';
   protected wallet = '';
-  protected language: Lang = 'en';
+  private filledFor: number | null = null;
   protected readonly busy = signal(false);
   protected readonly saved = signal(false);
   protected readonly errors = signal<string[]>([]);
@@ -107,11 +106,12 @@ export class Profile {
     // Заполняем форму, когда профиль загрузился
     effect(() => {
       const user = this.auth.user();
-      if (!user) return;
+      // Заполняем один раз, чтобы смена языка не стирала несохранённые правки
+      if (!user || user.id === this.filledFor) return;
+      this.filledFor = user.id;
       this.firstName = user.first_name;
       this.lastName = user.last_name;
       this.wallet = user.wallet_address;
-      this.language = user.language;
     });
   }
 
@@ -129,13 +129,11 @@ export class Profile {
         first_name: this.firstName.trim(),
         last_name: this.lastName.trim(),
         wallet_address: this.wallet.trim(),
-        language: this.language,
       })
       .subscribe({
-        next: (user) => {
+        next: () => {
           this.busy.set(false);
           this.saved.set(true);
-          this.i18n.set(user.language);
         },
         error: (error: HttpErrorResponse) => {
           this.busy.set(false);

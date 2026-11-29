@@ -2266,3 +2266,37 @@ a.row:hover {
     transition: none !important;
   }
 }
+
+/* ---------- Шапка, когда текст не помещается (длинные пункты на казахском и русском) ---------- */
+@media (min-width: 901px) {
+  .topbar__inner[data-fit='1'] .search-box,
+  .topbar__inner[data-fit='2'] .search-box,
+  .topbar__inner[data-fit='3'] .search-box,
+  .topbar__inner[data-fit='4'] .search-box {
+    display: none;
+  }
+
+  .topbar__inner[data-fit='1'] .search-link,
+  .topbar__inner[data-fit='2'] .search-link,
+  .topbar__inner[data-fit='3'] .search-link,
+  .topbar__inner[data-fit='4'] .search-link {
+    display: grid;
+  }
+
+  .topbar__inner[data-fit='2'] .topbar__name,
+  .topbar__inner[data-fit='3'] .topbar__name,
+  .topbar__inner[data-fit='4'] .topbar__name,
+  .topbar__inner[data-fit='4'] .logo__word {
+    display: none;
+  }
+
+  .topbar__inner[data-fit='3'],
+  .topbar__inner[data-fit='4'] {
+    gap: 18px;
+  }
+
+  .topbar__inner[data-fit='3'] .nav,
+  .topbar__inner[data-fit='4'] .nav {
+    gap: 14px;
+  }
+}

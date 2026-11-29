@@ -4,7 +4,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { Observable, catchError, switchMap, tap, throwError } from 'rxjs';
 import { API_URL } from './config';
 import { I18n } from './i18n';
-import { User } from './models';
+import { Lang, User } from './models';
 
 const ACCESS_KEY = 'almapass.access';
 const REFRESH_KEY = 'almapass.refresh';
@@ -73,6 +73,17 @@ export class Auth {
 
   update(changes: Partial<User>): Observable<User> {
     return this.http.patch<User>(`${API_URL}/auth/me/`, changes).pipe(tap((user) => this.user.set(user)));
+  }
+
+  /** Меняет язык сайта и, если пользователь вошёл, сохраняет его в профиле. */
+  setLanguage(lang: Lang): void {
+    this.i18n.set(lang);
+    const user = this.user();
+    if (!user || user.language === lang) return;
+    this.http.patch<User>(`${API_URL}/auth/me/`, { language: lang }).subscribe({
+      next: (saved) => this.user.update((current) => (current ? { ...current, language: saved.language } : current)),
+      error: () => undefined,
+    });
   }
 
   /** Перечитывает профиль с сервера, например после получения роли организатора. */

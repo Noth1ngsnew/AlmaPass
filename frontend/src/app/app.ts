@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, effect, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LogoMark } from './components/logo';
@@ -24,7 +24,7 @@ import { I18n, TPipe } from './core/i18n';
 
     <header class="topbar">
       <div class="container topbar__inner">
-        <a routerLink="/" class="logo"><app-logo-mark />AlmaPass</a>
+        <a routerLink="/" class="logo" aria-label="AlmaPass"><app-logo-mark /><span class="logo__word">AlmaPass</span></a>
 
         <nav class="nav" [attr.aria-label]="'nav.events' | t">
           <a routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">{{ 'nav.events' | t }}</a>
@@ -50,7 +50,7 @@ import { I18n, TPipe } from './core/i18n';
         <div class="topbar__right">
           <div class="lang" role="group" aria-label="Language">
             @for (item of i18n.languages; track item.code) {
-              <button type="button" [class.is-active]="i18n.lang() === item.code" [attr.aria-pressed]="i18n.lang() === item.code" (click)="i18n.set(item.code)">
+              <button type="button" [class.is-active]="i18n.lang() === item.code" [attr.aria-pressed]="i18n.lang() === item.code" (click)="auth.setLanguage(item.code)">
                 {{ item.label }}
               </button>
             }
@@ -112,6 +112,38 @@ export class App {
   private router = inject(Router);
 
   protected query = '';
+
+  constructor() {
+    // Шапка подстраивается под длину текста: в казахском и русском пункты длиннее
+    const host = inject(ElementRef<HTMLElement>);
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const bar = host.nativeElement.querySelector('.topbar__inner') as HTMLElement | null;
+      if (!bar) return;
+      this.bar = bar;
+      const observer = new ResizeObserver(() => this.fitTopbar());
+      observer.observe(bar);
+      destroyRef.onDestroy(() => observer.disconnect());
+      document.fonts?.ready.then(() => this.fitTopbar());
+    });
+    effect(() => {
+      this.i18n.lang();
+      this.auth.user();
+      requestAnimationFrame(() => this.fitTopbar());
+    });
+  }
+
+  private bar: HTMLElement | null = null;
+
+  /** Сворачивает элементы шапки по очереди, пока всё не поместится в одну строку. */
+  private fitTopbar(): void {
+    const bar = this.bar;
+    if (!bar) return;
+    for (let level = 0; level <= 4; level++) {
+      bar.dataset['fit'] = String(level);
+      if (bar.scrollWidth <= bar.clientWidth) return;
+    }
+  }
 
   protected search(): void {
     const q = this.query.trim();
